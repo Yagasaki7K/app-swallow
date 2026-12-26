@@ -1,0 +1,76 @@
+name: Build and Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publish single-file executable
+        shell: pwsh
+        run: >
+          dotnet publish src/Swallow/Swallow.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -o publish
+
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          $exe = Get-Item publish/swallow.exe
+          if ($exe.Length -lt 10MB) { throw "swallow.exe is suspiciously small: $($exe.Length) bytes" }
+          Write-Host "swallow.exe: $($exe.Length) bytes"
+
+      - name: Copy executable to release folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item publish/swallow.exe release/swallow.exe -Force
+
+      - name: Commit executable back to release folder
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f release/swallow.exe
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "Update: swallow.exe v1.0.0 [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          }
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Swallow v1.0.0
+          body: |
+            Safe Windows optimizer for gaming in a single executable.
+
+            Download swallow.exe, run it, and click Otimizar agora.
+            No installer and no .NET runtime required.
+          files: publish/swallow.exe
+          fail_on_unmatched_files: true
