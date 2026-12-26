@@ -65,8 +65,8 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: Swallow v1.0.0
+          tag_name: v0.1
+          name: Swallow v0.1
           body: |
             Safe Windows optimizer for gaming in a single executable.
 
