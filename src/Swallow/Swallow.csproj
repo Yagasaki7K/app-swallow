@@ -9,7 +9,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>swallow</AssemblyName>
     <RootNamespace>Swallow</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>0.2.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
